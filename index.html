@@ -130,7 +130,7 @@
   }
   async function apri(sess) {
     const K = unb64(sess.K);
-    const r = await fetch('app.enc', { cache: 'no-store' }); if (!r.ok) throw new Error('Non riesco a scaricare il tool: controlla la connessione.');
+    const r = await fetch(sess.ed === 'generica' ? 'app-generico.enc' : 'app.enc', { cache: 'no-store' }); if (!r.ok) throw new Error('Non riesco a scaricare il tool: controlla la connessione.');
     const by = new Uint8Array(await r.arrayBuffer()), iv = by.slice(0, 16), ct = by.slice(16, by.length - 32), mac = by.slice(by.length - 32);
     const mk = await crypto.subtle.importKey('raw', K.slice(32), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
     if (!(await crypto.subtle.verify('HMAC', mk, mac, by.slice(0, by.length - 32)))) throw new Error('Il file del tool non è integro.');
@@ -148,7 +148,7 @@
     const kw = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: unb64(a.salt), iterations: a.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
     try {
       const pl = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(a.iv) }, kw, unb64(a.wk))));
-      return { id: a.id, nome: a.nome, ruolo: a.ruolo, K: pl.K };
+      return { id: a.id, nome: a.nome, ruolo: a.ruolo, K: pl.K, ed: pl.ed || 'completa' };
     } catch (e) { throw sbagliato; }
   }
   // richiesta di accesso: il codice contiene solo la chiave derivata dalla password, mai la password
